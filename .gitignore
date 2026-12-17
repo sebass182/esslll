@@ -1,0 +1,5 @@
+_wip/
+tools/
+assets/hooks/*.mp3
+assets/data/env.bin
+node_modules/

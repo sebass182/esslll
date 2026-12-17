@@ -1,0 +1,98 @@
+[
+  {
+    "slug": "save-you",
+    "title": "Save You",
+    "yt": "r8xvbRRCV-s",
+    "year": 2026,
+    "accent": "#e0606a",
+    "tone": "cold, pleading",
+    "src": "assets/video/save-you.mp4",
+    "srcSmall": "assets/video/save-you-m.mp4",
+    "poster": "assets/video/save-you.webp",
+    "duration": 7.125
+  },
+  {
+    "slug": "out-of-control",
+    "title": "Out Of Control",
+    "yt": "04-z1pbeGqU",
+    "year": 2026,
+    "accent": "#d8392b",
+    "tone": "furious",
+    "src": "assets/video/out-of-control.mp4",
+    "srcSmall": "assets/video/out-of-control-m.mp4",
+    "poster": "assets/video/out-of-control.webp",
+    "duration": 7.167
+  },
+  {
+    "slug": "even-if-it-hurts",
+    "title": "Even If It Hurts",
+    "yt": "EygLZe0APWg",
+    "year": 2026,
+    "accent": "#479693",
+    "tone": "numb, aching",
+    "src": "assets/video/even-if-it-hurts.mp4",
+    "srcSmall": "assets/video/even-if-it-hurts-m.mp4",
+    "poster": "assets/video/even-if-it-hurts.webp",
+    "duration": 7
+  },
+  {
+    "slug": "give",
+    "title": "Give",
+    "yt": "k4tUx94zlWE",
+    "year": 2026,
+    "accent": "#e0743a",
+    "tone": "epic, burning",
+    "src": "assets/video/give.mp4",
+    "srcSmall": "assets/video/give-m.mp4",
+    "poster": "assets/video/give.webp",
+    "duration": 7.1
+  },
+  {
+    "slug": "i-still-have-nightmares",
+    "title": "I Still Have Nightmares",
+    "yt": "LPUUhqMobw4",
+    "year": 2026,
+    "accent": "#d8b97c",
+    "tone": "haunted",
+    "src": "assets/video/i-still-have-nightmares.mp4",
+    "srcSmall": "assets/video/i-still-have-nightmares-m.mp4",
+    "poster": "assets/video/i-still-have-nightmares.webp",
+    "duration": 7.167
+  },
+  {
+    "slug": "the-bed-we-made",
+    "title": "The Bed We Made",
+    "yt": "16lxelAhwAY",
+    "year": 2026,
+    "accent": "#b3261e",
+    "tone": "macabre",
+    "src": "assets/video/the-bed-we-made.mp4",
+    "srcSmall": "assets/video/the-bed-we-made-m.mp4",
+    "poster": "assets/video/the-bed-we-made.webp",
+    "duration": 7.5
+  },
+  {
+    "slug": "dopamine",
+    "title": "Dopamine",
+    "yt": "eEDYR46en0c",
+    "year": 2026,
+    "accent": "#c3baa8",
+    "tone": "stark, electric",
+    "src": "assets/video/dopamine.mp4",
+    "srcSmall": "assets/video/dopamine-m.mp4",
+    "poster": "assets/video/dopamine.webp",
+    "duration": 7.208
+  },
+  {
+    "slug": "shut-it-off",
+    "title": "Shut It Off",
+    "yt": "yyIjZhiimv8",
+    "year": 2026,
+    "accent": "#2f7fa8",
+    "tone": "paranoid",
+    "src": "assets/video/shut-it-off.mp4",
+    "srcSmall": "assets/video/shut-it-off-m.mp4",
+    "poster": "assets/video/shut-it-off.webp",
+    "duration": 7.067
+  }
+]

@@ -1,0 +1,128 @@
+// ESSLLL: one long scroll film. This file decides what is on screen at each moment.
+import { SONGS, ATLAS } from './songs.js';
+import { LOGO } from './logo-data.js';
+import { SINGLE, T, PARTS } from './data.js';
+import { $, createUI, album, date, links } from './ui.js';
+import { createAudio } from './audio.js';
+
+const html = document.documentElement, q = new URLSearchParams(location.search);
+['#veil-path', '#bar-path', '#end-path'].forEach((s) => $(s).setAttribute('d', LOGO.d)); $('#veil-path').setAttribute('pathLength', 1);
+const days = (new Date(SONGS[SONGS.length - 1].d) - new Date('2024-01-22')) / 864e5;
+document.querySelectorAll('[data-n=songs]').forEach((e) => (e.textContent = SONGS.length));
+document.querySelectorAll('[data-n=pace]').forEach((e) => (e.textContent = (days / SONGS.length).toFixed(1)));
+const single = SONGS.find((s) => s.t === SINGLE) || SONGS[SONGS.length - 1];
+{ const l = links(single); $('#sg-sp').href = l.sp; $('#sg-ap').href = l.ap; $('#sg-d').textContent = date(single.d); }
+
+const local = (p) => 'assets/video/' + p.split('/').pop();
+const videos = await fetch('assets/video/videos.json').then((r) => r.json()).then((l) => l.map((v) => ({ ...v, src: local(v.src), srcSmall: local(v.srcSmall), poster: local(v.poster) }))).catch(() => []);
+const audio = createAudio(); let lenis = null, glass = null, sea = null, cliff = null;
+const ui = createUI({ audio, videos, lock: (v) => lenis && (v ? lenis.stop() : lenis.start()), onSong: (i) => { if (glass) { glass.pinned = i; glass.playing = i; } } });
+
+const gl2 = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
+if (!gl2 || q.has('still') || matchMedia('(prefers-reduced-motion: reduce)').matches) stills();
+else film().catch((e) => { console.error(e); html.classList.remove('film'); stills(); });
+
+function stills() {
+  document.querySelectorAll('[data-img]').forEach((s) => s.style.setProperty('--img', `url("${new URL('assets/img/' + s.dataset.img, document.baseURI)}")`));
+  if (videos[0]) { $('#wt-t').textContent = videos[0].title; $('#wt-a').href = 'https://www.youtube.com/watch?v=' + videos[0].yt; }
+  html.classList.add('ready', 'past');
+}
+
+async function film() {
+  html.classList.add('film'); if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  const [{ createStage }, { createGlass }, { createSea }, { createCliff }, { progress, smooth, clamp, damp, tex }] = await Promise.all([import('./gl/stage.js'), import('./gl/glass.js'), import('./gl/sea.js'), import('./gl/cliff.js'), import('./gl/util.js')]);
+  progress.on = (p) => $('#veil').style.setProperty('--p', p);
+  const stage = createStage($('#gl')), test = q.has('test'); let vh = 1, W = 0;
+  const size = () => { if (innerWidth !== W || !stage.coarse) { W = innerWidth; vh = innerHeight; html.style.setProperty('--vh', vh / 100 + 'px'); } stage.resize(); };
+  size(); addEventListener('resize', size);
+
+  // words: the big lines arrive one word at a time
+  document.querySelectorAll('.say').forEach((p) => { const t = p.textContent; p.innerHTML = `<span class="sr">${t}</span>` + t.split(' ').map((w) => `<span class="w" aria-hidden="true">${w}</span>`).join(' '); });
+  const cues = [...document.querySelectorAll('.cue')].map((e) => ({ e, a: +e.dataset.a, b: +e.dataset.b, w: [...e.querySelectorAll('.w')], on: null }));
+  const ticks = PARTS.map(([name, at]) => { const a = document.createElement('a'); a.href = '#'; a.innerHTML = `<span>${name}</span>`; a.onclick = (e) => { e.preventDefault(); go(at); }; $('#ticks').append(a); return a; });
+
+  [glass] = await Promise.all([createGlass(stage, SONGS, ATLAS), document.fonts.load('80px "Pirata One"')]);
+  glass.pinned = -1; glass.intro = 0;
+  lenis = new Lenis({ lerp: stage.coarse ? .12 : .075, wheelMultiplier: .9, smoothWheel: true });
+  const go = (at) => { const y = at * vh, d = Math.abs(y - scrollY) / vh; lenis.scrollTo(y, { duration: clamp(.9 + d * .16, 1, 3.6), easing: (t) => 1 - Math.pow(1 - t, 3) }); };
+  document.querySelectorAll('a[href="#top"]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); go(0); }));
+  document.querySelectorAll('a[href="#quiet"]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); go(T.END); }));
+
+  // everything else loads behind the first screen
+  const rest = (async () => { await glass.loadNave(); const bg = await tex(`assets/img/cliff-bg${stage.coarse ? '-m' : ''}.webp`, { renderer: stage.renderer }); [sea, cliff] = await Promise.all([createSea(stage, SONGS, videos, bg), createCliff(stage, bg, SINGLE)]); })();
+  rest.catch(console.error);
+
+  // ---- pointer
+  const ptr = { x: 0, y: 0, active: 0, last: -9, sx: -1, sy: -1, mouse: true }; let down = null, tnow = 0, S = 0;
+  const blocked = (n) => n && n.closest && n.closest('a,button,dialog,#song,input');
+  const at = (e) => [(e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1];
+  addEventListener('pointermove', (e) => { [ptr.x, ptr.y] = at(e); ptr.sx = e.clientX; ptr.sy = e.clientY; ptr.last = tnow; ptr.moved = true; ptr.mouse = e.pointerType === 'mouse'; }, { passive: true });
+  addEventListener('pointerdown', (e) => { down = blocked(e.target) ? null : [e.clientX, e.clientY]; });
+  addEventListener('click', (e) => {
+    if (!down || blocked(e.target) || ui.busy || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 8) return;
+    const [x, y] = at(e);
+    if (S > 8.9 && S < 13.6 && glass.ready) { const i = glass.pick(x, y); if (i >= 0) { over = i; glass.hover = i; ui.open(i); } else ui.close(); }
+    else if (S > 15.2 && S < 19.2 && sea) { const s = sea.pick(x, y), i = s ? SONGS.findIndex((k) => k.t.toLowerCase() === s.v.title.toLowerCase()) : -1; if (i >= 0) ui.open(i); }
+  });
+
+  // ---- one frame
+  let vel = 0, over = -1, slow = 0, frames = 0, lastT = 0, lastAlbum = '', lastR = -1, lastV = null, tick = -1, fixed = null;
+  const tip = $('#tip'), bars = [...document.querySelectorAll('#sound b')], root = html.classList;
+  const frame = (t, dt) => {
+    tnow = t; const raw = fixed ?? scrollY / vh; vel = damp(vel, Math.abs(raw - S) / Math.max(dt, .001), 4, dt); S = raw;
+    ptr.active = damp(ptr.active, t - ptr.last < 3.5 ? 1 : 0, 2.5, dt);
+    audio.update(dt, vel); const level = audio.on ? audio.level : 0; if (!test) glass.intro = damp(glass.intro, 1, 1.1, dt);
+    audio.bed(S < 4.13 ? 'fracture' : S < 6.7 ? 'shatter' : S < 14.1 ? 'memory' : S < 20.2 ? 'signal' : S < 24 ? 'quiet' : 'ash', S > 9 && S < 14.1 ? .5 : 1);
+    const k = ptr.mouse ? 1 : .35, arg = { S, t, dt, pointer: { x: ptr.x * k, y: ptr.y * k }, active: ptr.active, level, T, live: !test };
+    const u = stage.u; u.uTime.value = t % 600; let A, B = null, mix = 0;
+    const inSea = S > T.S0 && sea, cm = cliff ? smooth(T.S1 - .35, T.S1 + .55, S) : 0;
+    if (!inSea) {
+      glass.update(arg); A = glass; u.uHor.value = .56;
+      if (glass.ready) u.uRayPos.value.set(...glass.sun());
+      u.uRays.value = glass.ready ? smooth(5.2, 6.6, S) * .9 * (1 - smooth(8.2, 9.2, S)) + smooth(T.W1 - 1.6, T.W1, S) * .8 : 0; u.uBloom.value = .5;
+    } else {
+      if (cliff && S > T.S1 - .4) cliff.update(arg);
+      if (cm < 1) sea.update({ ...arg, horEnd: cliff ? cliff.hor : .5 });
+      if (cm >= 1) A = cliff; else { A = sea; if (cm > 0) { B = cliff; mix = cm; } }
+      u.uHor.value = cm >= 1 ? cliff.hor : sea.hor; u.uRays.value = 0; u.uBloom.value = cm >= 1 ? .22 : .6;
+    }
+    if (sea && (S > T.S1 + .6 || S < T.S0)) sea.pause();
+    u.uWhite.value = smooth(T.W1 - .45, T.W1 - .02, S) * (1 - smooth(15.0, 15.45, S)); u.uLine.value = 1 - smooth(14.5, 15.02, S);
+    u.uFlash.value = S > 4.1 && S < 4.5 ? Math.exp(-Math.abs(S - 4.2) * 22) * .55 : 0;
+    stage.render(A, B, mix);
+
+    // words
+    for (const c of cues) {
+      const on = S > c.a && S < c.b; if (on !== c.on) { c.on = on; c.e.classList.toggle('in', on); } if (!on) continue;
+      const len = c.b - c.a, e = Math.min(.16, len * .28), i = c.a < 0 ? smooth(.2, .9, glass.intro) : smooth(c.a, c.a + e, S), o = 1 - smooth(c.b - e, c.b, S);
+      c.e.style.setProperty('--o', c.w.length ? o : Math.min(i, o)); c.e.style.setProperty('--q', (S - c.a) / len);
+      c.w.forEach((w, n) => w.style.setProperty('--wo', smooth(c.a + e * n * .45, c.a + e * (n * .45 + 1), S)));
+    }
+    root.toggle('past', S > .75); root.toggle('onwhite', S > T.W1 - .18 && S < 14.6);
+    let ti = 0; PARTS.forEach((p, i) => { if (S >= p[1] - .9) ti = i; });
+    if (ti !== tick) { ticks.forEach((a, i) => { a.classList.toggle('on', i === ti); i === ti ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'); }); tick = ti; }
+
+    // what is under the pointer, on the glass
+    let h = over; if (ptr.moved || vel > .02 || !(S > 8.9 && S < 13.6) || ui.busy) { h = -1; ptr.moved = false; if (S > 8.9 && S < 13.6 && glass.ready && !ui.busy && ptr.mouse && ptr.sx >= 0 && !blocked(document.elementFromPoint(ptr.sx, ptr.sy))) h = glass.pick(ptr.x, ptr.y); }
+    if (h !== over) {
+      over = h; glass.hover = h; tip.classList.toggle('on', h >= 0); document.body.style.cursor = h >= 0 ? 'pointer' : '';
+      if (h >= 0) { const s = SONGS[h]; tip.firstChild.textContent = s.t; tip.lastChild.textContent = `${album(s.al).title}, ${s.d.slice(0, 4)}`; audio.hook(s.id).then(ui.playLabel); glass.playing = h; } else if (ui.cur < 0 || audio.playing !== SONGS[ui.cur].id) { audio.stopHook(); glass.playing = ui.cur; ui.playLabel(); }
+    }
+    if (h >= 0) tip.style.transform = `translate(${Math.min(ptr.sx + 18, innerWidth - 310)}px,${Math.min(ptr.sy + 20, innerHeight - 80)}px)`;
+    if (S > 9.4 && S < 13.6 && glass.ready) { const s = SONGS[glass.songAt()]; if (s.al !== lastAlbum) { lastAlbum = s.al; const a = album(s.al); $('#al-t').textContent = a.title; $('#al-d').textContent = date(a.d || s.d); $('#al-img').src = `assets/covers/album-${a.cover || a.key}.webp`; } }
+    if (inSea && sea.cur !== lastR) { lastR = sea.cur; const s = SONGS[lastR]; $('#rd-n').textContent = `${lastR + 1} of ${SONGS.length}, ${date(s.d)}`; $('#rd-t').textContent = s.t; }
+    if (sea && sea.active !== lastV) { lastV = sea.active; $('.watch').classList.toggle('has', !!lastV); if (lastV) { $('#wt-t').textContent = lastV.v.title; $('#wt-a').href = 'https://www.youtube.com/watch?v=' + lastV.v.yt; } }
+    if (audio.on) bars.forEach((b, i) => (b.style.height = 4 + 14 * clamp(level * (1 - i * .14) + .12 * Math.sin(t * (7 + i * 2) + i)) + 'px')); else if (bars[0].style.height) bars.forEach((b) => (b.style.height = ''));
+
+    // keep it fluid on slower machines
+    if (!test && !document.hidden && t - t0 > 3) { frames++; if (dt > .028) slow++; if (frames > 90) { if (slow > 45 && stage.quality > .5) { stage.quality *= .82; stage.resize(); } frames = 0; slow = 0; } }
+  };
+  let t0 = performance.now() / 1000;
+  window.__esslll = { stage, glass, ui, audio, rest, get sea() { return sea; }, get cliff() { return cliff; },
+    seek: (s, t = 5, n = 2) => { fixed = s; glass.intro = 1; for (let i = 0; i < n; i++) frame(t + i * .25, .25); },
+    point: (x, y, on = 1) => { ptr.x = x; ptr.y = y; ptr.active = on; ptr.last = on ? 1e9 : -9; ptr.sx = (x + 1) / 2 * innerWidth; ptr.sy = (y + 1) / 2 * innerHeight; } };
+  html.classList.add('ready');
+  if (test) { await rest; window.__ready = true; return; }
+  const loop = (ms) => { lenis.raf(ms); const t = ms / 1000, dt = Math.min(.05, Math.max(.001, t - lastT)); lastT = t; frame(t, dt); requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+}

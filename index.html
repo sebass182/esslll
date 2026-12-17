@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ESSLLL</title>
+<meta name="claude:search" content="Website of ESSLLL, a metalcore project. A dark scroll film: a cracked face lit by the cursor breaks into one shard per song, the shards become a stained-glass window you can play, then a night sea of sound waves and a cliff for the new single. Band site, music, songs, videos.">
+<meta name="description" content="ESSLLL is metalcore built from fracture, memory and signal noise. Hear every song, watch the videos and stream the new single, Disappear Quietly.">
+<meta name="theme-color" content="#08090a">
+<meta property="og:title" content="ESSLLL">
+<meta property="og:type" content="website">
+<meta property="og:description" content="Metalcore built from fracture, memory and signal noise. New single: Disappear Quietly.">
+<meta property="og:image" content="https://esslll.com/assets/img/og.jpg">
+<meta property="og:url" content="https://esslll.com/">
+<link rel="canonical" href="https://esslll.com/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/brand/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png">
+<link rel="preload" href="assets/fonts/pirata-one.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<button type="button" class="skip" data-index="songs">Skip to the list of songs</button>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div id="veil" aria-hidden="true"><svg viewBox="0 0 2420 1001"><path id="veil-path"/></svg></div>
+
+<header id="bar">
+  <a class="brand" href="#top" aria-label="ESSLLL, back to the top"><svg viewBox="0 0 2420 1001" aria-hidden="true"><path id="bar-path"/></svg></a>
+  <nav aria-label="Main">
+    <button type="button" data-index="songs">Songs</button>
+    <button type="button" data-index="videos">Videos</button>
+    <a href="https://www.patreon.com/cw/ESSLLL_MUSIC" target="_blank" rel="noopener">Patreon</a>
+    <a href="https://open.spotify.com/artist/0sEzTA4c680qMAoAYkpGP1" target="_blank" rel="noopener">Listen on Spotify</a>
+  </nav>
+  <button type="button" id="sound" aria-pressed="false"><i aria-hidden="true"><b></b><b></b><b></b><b></b></i><span>Sound off</span></button>
+</header>
+
+<nav id="ticks" aria-label="Parts of the page"></nav>
+
+<main id="top">
+  <!-- data-a / data-b: when the words arrive and leave, in screens scrolled -->
+  <section id="fracture" style="--len:5" data-img="face.webp">
+    <div class="cue hero" data-a="-1" data-b=".55">
+      <h1>ESSLLL</h1>
+      <p class="lead">Metalcore built from fracture, memory and signal noise.</p>
+      <div class="acts"><button type="button" class="btn" data-sound>Turn the sound on</button><a class="txt" href="#quiet">See the new single</a></div>
+    </div>
+    <p class="cue say" data-a="1.05" data-b="1.62">ESSLLL is not a band.</p>
+    <p class="cue say" data-a="1.72" data-b="2.24">It does not tour.</p>
+    <p class="cue say" data-a="2.34" data-b="2.86">It does not speak.</p>
+    <p class="cue say last" data-a="3.02" data-b="3.95">It transmits.</p>
+    <div class="cue count" data-a="4.62" data-b="5.75">
+      <p class="big"><span data-n="songs">228</span> songs</p>
+      <p class="lead">A new one every <span data-n="pace">4.6</span> days since January 22, 2024. Every shard is one of them.</p>
+    </div>
+  </section>
+
+  <section id="memory" style="--len:3.5" data-img="nave-still.webp">
+    <div class="cue side" data-a="6.95" data-b="8.15">
+      <h2>The pews are empty.</h2>
+      <p class="lead">The Collective hears every new track 24 hours before it hits Spotify, and watches the whole video archive without ads.</p>
+      <div class="acts"><a class="btn" href="https://www.patreon.com/cw/ESSLLL_MUSIC" target="_blank" rel="noopener">Take a seat on Patreon</a></div>
+    </div>
+  </section>
+
+  <section id="window" style="--len:5.5">
+    <div class="cue glass" data-a="9.05" data-b="10.0">
+      <h2>Every pane is a song.</h2>
+      <p class="lead"><span class="fine">Move over the glass to hear it, with the sound on. Click to open it.</span><span class="coarse">Touch the glass to open one.</span></p>
+      <div class="acts"><button type="button" class="txt" data-index="songs">See all 228 songs</button></div>
+    </div>
+    <div class="cue album" data-a="10.05" data-b="13.35" aria-hidden="true"><img alt="" id="al-img" width="96" height="96"><p id="al-t" class="al"></p><p id="al-d"></p></div>
+  </section>
+
+  <section id="signal" style="--len:6">
+    <div class="cue white" data-a="14.0" data-b="14.5"><h2>Signal noise</h2></div>
+    <div class="cue glass" data-a="15.2" data-b="16.1">
+      <h2>All of it, at once.</h2>
+      <p class="lead">Each wave is the loudness of one song, in the order they came out.</p>
+    </div>
+    <div class="cue read" data-a="16.15" data-b="19.15" aria-hidden="true"><p id="rd-n"></p><p id="rd-t"></p></div>
+    <div class="cue watch" data-a="15.6" data-b="19.15"><p id="wt-t"></p><a class="btn" id="wt-a" href="https://www.youtube.com/@ESSLL_MUSIC" target="_blank" rel="noopener">Watch the video</a></div>
+  </section>
+
+  <section id="quiet" style="--len:4" data-img="cliff-still.webp">
+    <div class="cue single" data-a="21.15" data-b="999">
+      <h2 class="sr">Disappear Quietly</h2>
+      <p class="lead">The new single. Out since <span id="sg-d">December 9, 2026</span>.</p>
+      <div class="acts"><a class="btn" id="sg-sp" href="https://open.spotify.com/track/3UCMGh5ejN8BJpb5bFQiFG" target="_blank" rel="noopener">Play on Spotify</a><a class="txt" id="sg-ap" href="https://music.apple.com/us/artist/esslll/1726983059" target="_blank" rel="noopener">Apple Music</a></div>
+    </div>
+  </section>
+</main>
+
+<footer id="end" class="cue" data-a="22.55" data-b="999">
+  <div class="wrap">
+    <svg class="endlogo" viewBox="0 0 2420 1001" role="img" aria-label="ESSLLL"><path id="end-path"/></svg>
+    <div class="cols">
+      <ul>
+        <li><a href="https://open.spotify.com/artist/0sEzTA4c680qMAoAYkpGP1" target="_blank" rel="noopener">Spotify</a></li>
+        <li><a href="https://music.apple.com/us/artist/esslll/1726983059" target="_blank" rel="noopener">Apple Music</a></li>
+        <li><a href="https://www.youtube.com/@ESSLL_MUSIC" target="_blank" rel="noopener">YouTube</a></li>
+        <li><a href="https://music.amazon.ca/artists/B0CT8V6YT5/esslll" target="_blank" rel="noopener">Amazon Music</a></li>
+      </ul>
+      <ul>
+        <li><a href="https://www.instagram.com/esslll_music/" target="_blank" rel="noopener">Instagram</a></li>
+        <li><a href="https://www.tiktok.com/@esslll.music" target="_blank" rel="noopener">TikTok</a></li>
+        <li><a href="https://www.facebook.com/ESSLLL.official/" target="_blank" rel="noopener">Facebook</a></li>
+        <li><a href="https://x.com/esslll_music" target="_blank" rel="noopener">X</a></li>
+      </ul>
+      <ul>
+        <li><a href="https://www.patreon.com/cw/ESSLLL_MUSIC" target="_blank" rel="noopener">Patreon</a></li>
+        <li><a href="https://direct.distrokid.com/esslll" target="_blank" rel="noopener">Store</a></li>
+        <li><button type="button" data-index="songs">All songs</button></li>
+        <li><a href="#top">Back to the top</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+
+<aside id="song" aria-label="Song" hidden>
+  <button type="button" class="x" aria-label="Close the song">×</button>
+  <img id="so-i" alt="" width="720" height="720">
+  <div>
+    <p id="so-a"></p><h2 id="so-t"></h2>
+    <div class="acts"><button type="button" class="btn" id="so-p">Play excerpt</button></div>
+    <p class="links"><a id="so-sp" href="#" target="_blank" rel="noopener">Spotify</a><a id="so-ap" href="#" target="_blank" rel="noopener">Apple Music</a><a id="so-yt" href="#" target="_blank" rel="noopener">YouTube</a></p>
+    <p class="step"><button type="button" id="so-prev">Previous</button><button type="button" id="so-next">Next</button></p>
+  </div>
+</aside>
+<div id="tip" aria-hidden="true"><b></b><span></span></div>
+
+<dialog id="index" aria-labelledby="ix-h">
+  <div class="ixtop"><h2 id="ix-h">Songs</h2>
+    <div class="tabs" role="tablist"><button type="button" role="tab" data-tab="songs">Songs</button><button type="button" role="tab" data-tab="videos">Videos</button></div>
+    <label><span>Find a song</span><input id="q" type="search" autocomplete="off" spellcheck="false"></label>
+    <button type="button" class="x" aria-label="Close the list">×</button></div>
+  <div id="ix-body"></div>
+</dialog>
+
+<noscript><style>#veil{display:none}</style></noscript>
+<script src="vendor/lenis.min.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
