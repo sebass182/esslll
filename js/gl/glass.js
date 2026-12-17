@@ -189,8 +189,8 @@ export async function createGlass(stage, SONGS, ATLAS) {
     const sh = S > 3.25 && api.ready; shards.visible = sh; face.visible = S < ST.break || !api.ready; faceBg.visible = face.visible;
     nave.visible = api.ready && S > ST.break;
     // logo on the first screen
-    const iw = tall ? .90 : Math.min(.60, .60 * (1.9 / Math.max(asp, 1.2))); const la = 2048 / 974; overlay.camera.left = -asp; overlay.camera.right = asp; overlay.camera.updateProjectionMatrix();
-    logo.visible = S < 1.25; logo.scale.set(2 * asp * iw, (2 * asp * iw) / la, 1); logo.position.y = (tall ? -.36 : -.50) + S * .28; logoU.uOut.value = smooth(.12, 1.05, S); logoU.uIn.value = intro;
+    const iw = tall ? .78 : Math.min(.60, .60 * (1.9 / Math.max(asp, 1.2))); const la = 2048 / 974; overlay.camera.left = -asp; overlay.camera.right = asp; overlay.camera.updateProjectionMatrix();
+    logo.visible = S < 1.25; logo.scale.set(2 * asp * iw, (2 * asp * iw) / la, 1); logo.position.y = (tall ? -.14 : -.50) + S * .28; logoU.uOut.value = smooth(.12, 1.05, S); logoU.uIn.value = intro;
     logoU.uL.value.set(lerp(Math.sin(t * .42) * asp * .7, pointer.x * asp, active), lerp(-.3 + Math.sin(t * .6) * .5, -pointer.y, active), .42);
     if (api.ready) {
       NU.uLit.value = track([[4.15, .02], [4.8, .22], [6.3, .75], [6.9, 1]])(S); NU.uCut.value = smooth(6.6, 7.2, S); NU.uDim.value = 1 - smooth(8.2, 9.0, S);

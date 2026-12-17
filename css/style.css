@@ -174,7 +174,11 @@ img{display:block;max-width:100%}
   #bar nav{gap:18px}
   #bar nav a,#ticks,#sound span{display:none}
   #sound{min-width:44px;justify-content:center}
-  .film .hero{flex-direction:column;align-items:flex-start;gap:12px;bottom:26px}
+  .film .hero{flex-direction:column;align-items:flex-start;gap:14px;bottom:22px}
+  .film .hero .lead{font-size:15.5px;max-width:26ch}
+  .film .hero .acts{gap:4px 18px;flex-wrap:wrap;font-size:15px}
+  .film .hero .btn{padding:0 18px;min-height:46px;white-space:nowrap}
+  .film .hero .txt{white-space:nowrap}
   .film .say{font-size:clamp(60px,19vw,130px)}
   .film .say.last{font-size:clamp(80px,25vw,180px)}
   .big{font-size:clamp(86px,27vw,190px)}
