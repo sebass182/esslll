@@ -1,6 +1,6 @@
 // Song card, list of songs, list of videos.
 import { SONGS, ALBUMS } from './songs.js';
-import { LINKS } from './data.js';
+import { LINKS, SINGLE } from './data.js';
 
 export const $ = (s) => document.querySelector(s);
 export const date = (d) => (d ? new Date(d + 'T12:00:00').toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) : '');
@@ -54,14 +54,11 @@ export function createUI({ audio, videos, onSong, lock }) {
   };
   const vids = (q = '') => {
     body.textContent = ''; q = q.trim().toLowerCase(); let n = 0;
-    if (!q) { const g = el('<section class="feat"><h3>Music videos</h3><div class="vids"></div></section>'), d = g.querySelector('.vids');
-      for (const v of videos) d.append(el(`<a href="https://www.youtube.com/watch?v=${v.yt}" target="_blank" rel="noopener"><div><img loading="lazy" width="1024" height="428" alt="Scene from ${esc(v.title)}" src="${v.poster}"></div><b>${esc(v.title)}</b></a>`));
-      body.append(g); }
     for (const a of ALBUMS.slice().sort((x, y) => (x.d < y.d ? 1 : -1))) {
-      const so = SONGS.filter((s) => s.al === a.key && s.yt && (!q || (s.t + ' ' + a.title).toLowerCase().includes(q))).sort((x, y) => x.n - y.n);
+      const so = SONGS.filter((s) => s.al === a.key && (s.yt || s.t === SINGLE) && (!q || (s.t + ' ' + a.title).toLowerCase().includes(q))).sort((x, y) => x.n - y.n);
       if (!so.length) continue; n += so.length;
-      const b = el(`<article class="vb"><header><img loading="lazy" width="64" height="64" alt="" src="assets/covers/album-${a.cover || a.key}.webp"><h3>${esc(a.title)}</h3><p>${so.length} videos, ${(a.d || so[0].d).slice(0, 4)}</p></header><ul></ul></article>`), ul = b.querySelector('ul');
-      for (const s of so) ul.append(el(`<li><a href="https://www.youtube.com/watch?v=${s.yt}" target="_blank" rel="noopener"><span><img loading="lazy" width="320" height="180" alt="" src="https://i.ytimg.com/vi/${s.yt}/mqdefault.jpg"><i>${Math.floor(s.s / 60)}:${String(s.s % 60).padStart(2, '0')}</i></span>${esc(s.t)}</a></li>`));
+      const b = el(`<article class="vb"><header><img width="64" height="64" alt="" src="assets/covers/album-${a.cover || a.key}.webp"><h3>${esc(a.title)}</h3><p>${so.length} videos, ${(a.d || so[0].d).slice(0, 4)}</p></header><ul></ul></article>`), ul = b.querySelector('ul');
+      for (const s of so) ul.append(el(`<li><a href="${s.yt ? 'https://www.youtube.com/watch?v=' + s.yt : LINKS.youtube + '/search?query=' + encodeURIComponent(s.t)}" target="_blank" rel="noopener"><span><img loading="lazy" width="320" height="180" alt="" src="${s.yt ? 'https://i.ytimg.com/vi/' + s.yt + '/mqdefault.jpg' : 'assets/covers/album-' + (a.cover || a.key) + '.webp'}"><i>${Math.floor(s.s / 60)}:${String(s.s % 60).padStart(2, '0')}</i></span>${esc(s.t)}</a></li>`));
       body.append(b);
     }
     if (q && !n) body.append(el('<p class="none">No video with that name.</p>'));
