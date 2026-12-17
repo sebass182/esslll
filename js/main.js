@@ -61,12 +61,12 @@ async function film() {
   addEventListener('click', (e) => {
     if (!down || blocked(e.target) || ui.busy || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 8) return;
     const [x, y] = at(e);
-    if (S > 8.9 && S < 13.6 && glass.ready) { const i = glass.pick(x, y); if (i >= 0) { over = i; glass.hover = i; ui.open(i); } else ui.close(); }
+    if (S > 8.9 && S < 13.6 && glass.ready) { const i = glass.pick(x, y); if (i >= 0) { wait = null; over = i; glass.hover = i; ui.open(i); } else ui.close(); }
     else if (S > 15.2 && S < 19.2 && sea) { const s = sea.pick(x, y), i = s ? SONGS.findIndex((k) => k.t.toLowerCase() === s.v.title.toLowerCase()) : -1; if (i >= 0) ui.open(i); }
   });
 
   // ---- one frame
-  let vel = 0, over = -1, slow = 0, frames = 0, lastT = 0, lastAlbum = '', lastR = -1, lastV = null, tick = -1, fixed = null;
+  let vel = 0, wait = null, over = -1, slow = 0, frames = 0, lastT = 0, lastAlbum = '', lastR = -1, lastV = null, tick = -1, fixed = null;
   const tip = $('#tip'), bars = [...document.querySelectorAll('#sound b')], root = html.classList;
   const frame = (t, dt) => {
     tnow = t; const raw = fixed ?? scrollY / vh; vel = damp(vel, Math.abs(raw - S) / Math.max(dt, .001), 4, dt); S = raw;
@@ -106,8 +106,10 @@ async function film() {
     let h = over; if (ptr.moved || vel > .02 || !(S > 8.9 && S < 13.6) || ui.busy) { h = -1; ptr.moved = false; if (S > 8.9 && S < 13.6 && glass.ready && !ui.busy && ptr.mouse && ptr.sx >= 0 && !blocked(document.elementFromPoint(ptr.sx, ptr.sy))) h = glass.pick(ptr.x, ptr.y); }
     if (h !== over) {
       over = h; glass.hover = h; tip.classList.toggle('on', h >= 0); document.body.style.cursor = h >= 0 ? 'pointer' : '';
-      if (h >= 0) { const s = SONGS[h]; tip.firstChild.textContent = s.t; tip.lastChild.textContent = `${album(s.al).title}, ${s.d.slice(0, 4)}`; audio.hook(s.id).then(ui.playLabel); glass.playing = h; } else if (ui.cur < 0 || audio.playing !== SONGS[ui.cur].id) { audio.stopHook(); glass.playing = ui.cur; ui.playLabel(); }
+      if (h >= 0) { const s = SONGS[h]; tip.firstChild.textContent = s.t; tip.lastChild.textContent = `${album(s.al).title}, ${s.d.slice(0, 4)}`; wait = { h, at: tnow + .5 }; } else if (ui.cur < 0 || audio.playing !== SONGS[ui.cur].id) { audio.stopHook(); glass.playing = ui.cur; ui.playLabel(); }
     }
+    if (wait && (wait.h !== over || over < 0)) wait = null;
+    if (wait && tnow >= wait.at) { audio.hook(SONGS[wait.h].id).then(ui.playLabel); glass.playing = wait.h; wait = null; }
     if (h >= 0) tip.style.transform = `translate(${Math.min(ptr.sx + 18, innerWidth - 310)}px,${Math.min(ptr.sy + 20, innerHeight - 80)}px)`;
     if (S > 9.4 && S < 13.6 && glass.ready) { const s = SONGS[glass.songAt()]; if (s.al !== lastAlbum) { lastAlbum = s.al; const a = album(s.al); $('#al-t').textContent = a.title; $('#al-d').textContent = date(a.d || s.d); $('#al-img').src = `assets/covers/album-${a.cover || a.key}.webp`; } }
     if (inSea && sea.cur !== lastR) { lastR = sea.cur; const s = SONGS[lastR]; $('#rd-n').textContent = `${lastR + 1} of ${SONGS.length}, ${date(s.d)}`; $('#rd-t').textContent = s.t; }
