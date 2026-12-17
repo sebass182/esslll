@@ -71,7 +71,7 @@ async function film() {
   const frame = (t, dt) => {
     tnow = t; const raw = fixed ?? scrollY / vh; vel = damp(vel, Math.abs(raw - S) / Math.max(dt, .001), 4, dt); S = raw;
     ptr.active = damp(ptr.active, t - ptr.last < 3.5 ? 1 : 0, 2.5, dt);
-    audio.update(dt, vel); const level = audio.on ? audio.level : 0; if (!test) glass.intro = damp(glass.intro, 1, 1.1, dt);
+    audio.update(dt, S > T.END - 1.2 ? 1 : vel); const level = audio.on ? audio.level : 0; if (!test) glass.intro = damp(glass.intro, 1, 1.1, dt);
     audio.bed(S < 4.13 ? 'fracture' : S < 6.7 ? 'shatter' : S < 14.1 ? 'memory' : S < 20.2 ? 'signal' : S < 24 ? 'quiet' : 'ash', S > 9 && S < 14.1 ? .5 : 1);
     const k = ptr.mouse ? 1 : .35, arg = { S, t, dt, pointer: { x: ptr.x * k, y: ptr.y * k }, active: ptr.active, level, T, live: !test };
     const u = stage.u; u.uTime.value = t % 600; let A, B = null, mix = 0;
