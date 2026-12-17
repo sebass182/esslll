@@ -56,7 +56,19 @@ async function film() {
   const ptr = { x: 0, y: 0, active: 0, last: -9, sx: -1, sy: -1, mouse: true }; let down = null, tnow = 0, S = 0;
   const blocked = (n) => n && n.closest && n.closest('a,button,dialog,#song,input');
   const at = (e) => [(e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1];
-  addEventListener('pointermove', (e) => { [ptr.x, ptr.y] = at(e); ptr.sx = e.clientX; ptr.sy = e.clientY; ptr.last = tnow; ptr.moved = true; ptr.mouse = e.pointerType === 'mouse'; }, { passive: true });
+  addEventListener('pointermove', (e) => { [ptr.x, ptr.y] = at(e); ptr.sx = e.clientX; ptr.sy = e.clientY; ptr.last = tnow; ptr.moved = true; ptr.mouse = e.pointerType === 'mouse'; if (!ptr.mouse) ptr.tilt = false; }, { passive: true });
+  // phone tilt moves the pictures like the mouse does on a computer
+  let tilt0 = null;
+  const onTilt = (e) => {
+    if (e.beta == null || ptr.mouse && matchMedia('(pointer:fine)').matches) return;
+    const ang = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+    let gx = e.gamma, gy = e.beta - 40; if (ang === 90) [gx, gy] = [e.beta, -e.gamma - 40]; else if (ang === -90 || ang === 270) [gx, gy] = [-e.beta, e.gamma - 40];
+    if (!tilt0) tilt0 = [gx, gy]; tilt0[0] += (gx - tilt0[0]) * .004; tilt0[1] += (gy - tilt0[1]) * .004; // drifts back to how you hold it
+    ptr.x = clamp((gx - tilt0[0]) / 28, -.75, .75); ptr.y = clamp((gy - tilt0[1]) / 28, -.75, .75); ptr.last = tnow; ptr.tilt = true;
+  };
+  addEventListener('deviceorientation', onTilt, { passive: true });
+  const askTilt = () => { const D = window.DeviceOrientationEvent; if (D && typeof D.requestPermission === 'function') D.requestPermission().catch(() => {}); removeEventListener('touchend', askTilt); };
+  addEventListener('touchend', askTilt, { passive: true });
   addEventListener('pointerdown', (e) => { down = blocked(e.target) ? null : [e.clientX, e.clientY]; });
   addEventListener('click', (e) => {
     if (!down || blocked(e.target) || ui.busy || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 8) return;
@@ -73,7 +85,7 @@ async function film() {
     ptr.active = damp(ptr.active, t - ptr.last < 3.5 ? 1 : 0, 2.5, dt);
     audio.update(dt, S > T.END - 1.2 ? 1 : vel); const level = audio.on ? audio.level : 0; if (!test) glass.intro = damp(glass.intro, 1, 1.1, dt);
     audio.bed(S < 4.13 ? 'fracture' : S < 6.7 ? 'shatter' : S < 14.1 ? 'memory' : S < 20.2 ? 'signal' : S < 24 ? 'quiet' : 'ash', S > 9 && S < 14.1 ? .5 : 1);
-    const k = ptr.mouse ? 1 : .35, arg = { S, t, dt, pointer: { x: ptr.x * k, y: ptr.y * k }, active: ptr.active, level, T, live: !test };
+    const k = ptr.mouse || ptr.tilt ? 1 : .35, arg = { S, t, dt, pointer: { x: ptr.x * k, y: ptr.y * k }, active: ptr.active, level, T, live: !test };
     const u = stage.u; u.uTime.value = t % 600; let A, B = null, mix = 0;
     const inSea = S > T.S0 && sea, cm = cliff ? smooth(T.S1 - .35, T.S1 + .55, S) : 0;
     if (!inSea) {
