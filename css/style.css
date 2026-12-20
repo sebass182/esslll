@@ -40,6 +40,7 @@ img{display:block;max-width:100%}
 #sound{gap:10px}
 #sound i{display:flex;gap:3px;align-items:center;height:18px}
 #sound b{width:2px;height:4px;background:currentColor}
+#tilt{position:fixed;z-index:20;top:62px;right:20px;min-height:44px;font-weight:500;padding:0 14px;font-size:15px;color:var(--bone);background:#08090a99}
 .onwhite #bar,.onwhite #ticks,.onwhite #bar .brand{color:var(--ink)}
 .onwhite #bar :is(a,button),.onwhite #ticks span{text-shadow:none!important}
 #ticks{position:fixed;z-index:20;right:var(--pad);top:50%;translate:0 -50%;display:flex;flex-direction:column;align-items:flex-end}

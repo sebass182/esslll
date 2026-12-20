@@ -67,8 +67,13 @@ async function film() {
     ptr.x = clamp((gx - tilt0[0]) / 28, -.75, .75); ptr.y = clamp((gy - tilt0[1]) / 28, -.75, .75); ptr.last = tnow; ptr.tilt = true;
   };
   addEventListener('deviceorientation', onTilt, { passive: true });
-  const askTilt = () => { const D = window.DeviceOrientationEvent; if (D && typeof D.requestPermission === 'function') D.requestPermission().catch(() => {}); removeEventListener('touchend', askTilt); };
-  addEventListener('touchend', askTilt, { passive: true });
+  // iPhone only: Apple wants a yes before a page may read the tilt, so it is asked from a button, never on its own
+  const DO = window.DeviceOrientationEvent, ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (ios && DO && typeof DO.requestPermission === 'function') {
+    const b = document.createElement('button'); b.type = 'button'; b.id = 'tilt'; b.textContent = 'Tilt to move';
+    b.onclick = () => DO.requestPermission().catch(() => {}).then(() => b.remove());
+    $('#bar').after(b);
+  }
   addEventListener('pointerdown', (e) => { down = blocked(e.target) ? null : [e.clientX, e.clientY]; });
   addEventListener('click', (e) => {
     if (!down || blocked(e.target) || ui.busy || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 8) return;
