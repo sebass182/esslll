@@ -10,11 +10,11 @@ export const WIN_POS = new THREE.Vector3(.085, 1.16, -27); // sill of the window
 const ST = { break: 4.15, land: 6.5 };               // scroll positions, in screens
 
 const FACE_GLSL = /* glsl */`
-uniform sampler2D tFace,tHi,tMaps,tCrack; uniform vec3 uLight; uniform float uKey,uAmb,uCrackOn,uPulse,uTime,uEyes;
+uniform sampler2D tFace,tHi,tMaps,tCrack; uniform vec3 uLight; uniform float uKey,uAmb,uCrackOn,uPulse,uTime,uEyes,uHiOn;
 float mapD(vec2 uv){ return texture2D(tMaps,uv*.5).r; }
 vec3 shadeFace(vec2 uv, float k){
   vec3 base=texture2D(tFace,uv).rgb; vec2 h=(uv-vec2(.229167,.100446))/vec2(.426667,.571429);
-  vec2 e=smoothstep(vec2(0.),vec2(.04),h)*smoothstep(vec2(0.),vec2(.04),1.-h); float hi=e.x*e.y; if(hi>0.) base=mix(base,texture2D(tHi,clamp(h,0.,1.)).rgb,hi);
+  vec2 e=smoothstep(vec2(0.),vec2(.04),h)*smoothstep(vec2(0.),vec2(.04),1.-h); float hi=e.x*e.y*uHiOn; if(hi>0.) base=mix(base,texture2D(tHi,clamp(h,0.,1.)).rgb,hi);
   vec2 n2=vec2(texture2D(tMaps,uv*.5+vec2(.5,0.)).r,texture2D(tMaps,uv*.5+vec2(0.,.5)).r)*2.-1.; n2=clamp(n2,-.95,.95);
   vec3 n=normalize(vec3(n2*1.25,.75)); float m=texture2D(tMaps,uv*.5+vec2(.5,.5)).r;
   vec3 p=vec3((uv.x-.5)*1.339,.5-uv.y,0.), l=vec3((uLight.x-.5)*1.339,.5-uLight.y,uLight.z)-p; float d=length(l); l/=d;
@@ -35,11 +35,11 @@ export async function createGlass(stage, SONGS, ATLAS) {
   const camera = new THREE.PerspectiveCamera(35, 1, .05, 80);
 
   // ---------- pictures needed for the first screen
-  const [tFace, tHi, tMaps, tCrack, tFaceBg, tLogo] = await Promise.all([
-    tex(I + (m ? 'face-m.webp' : 'face.webp'), { renderer: r }), tex(I + 'face-hi.webp', { renderer: r }), tex(I + 'face-maps.webp', { srgb: false, mip: false, renderer: r }),
-    tex(I + 'face-cracks.webp', { srgb: false, renderer: r }), tex(I + 'face-bg.webp'), tex('assets/brand/logo-relief' + (m ? '-1024' : '') + '.png', { srgb: false, renderer: r })]);
+  const [tFace, tMaps, tCrack, tFaceBg, tLogo] = await Promise.all([
+    tex(I + `face${m}.webp`, { renderer: r }), tex(I + `face-maps${m}.webp`, { srgb: false, mip: false, renderer: r }),
+    tex(I + `face-cracks${m}.webp`, { srgb: false, renderer: r }), tex(I + 'face-bg.webp'), tex('assets/brand/logo-relief' + (m ? '-1024' : '') + '.png', { srgb: false, renderer: r })]);
 
-  const F = { tFace: { value: tFace }, tHi: { value: tHi }, tMaps: { value: tMaps }, tCrack: { value: tCrack }, uLight: { value: new THREE.Vector3(.5, .3, .3) }, uKey: { value: 0 }, uAmb: { value: .02 }, uCrackOn: { value: 0 }, uPulse: { value: 0 }, uTime: { value: 0 }, uEyes: { value: 0 } };
+  const F = { tFace: { value: tFace }, tHi: { value: tFace }, uHiOn: { value: 0 }, tMaps: { value: tMaps }, tCrack: { value: tCrack }, uLight: { value: new THREE.Vector3(.5, .3, .3) }, uKey: { value: 0 }, uAmb: { value: .02 }, uCrackOn: { value: 0 }, uPulse: { value: 0 }, uTime: { value: 0 }, uEyes: { value: 0 } };
   const PA = `${PHOTO.aspect.toFixed(5)}`, PT = `${PHOTO.T.toFixed(5)}`;
 
   const faceBg = new THREE.Mesh(photoGrid(1, 1), new THREE.ShaderMaterial({ depthWrite: false, uniforms: { ...F, t: { value: tFaceBg } },
@@ -85,7 +85,7 @@ export async function createGlass(stage, SONGS, ATLAS) {
   const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(V * 3), 3));
   for (const [n, a, s] of [['aA', aA, 2], ['aB', aB, 2], ['cA', cA, 2], ['cB', cB, 3], ['aH', aH, 2], ['aI', aI, 1], ['aR', aR, 4]]) sg.setAttribute(n, new THREE.BufferAttribute(a, s));
   const state = new Float32Array(N * 4), tState = new THREE.DataTexture(state, N, 1, THREE.RGBAFormat, THREE.FloatType); tState.needsUpdate = true;
-  const SU = { ...F, tAtlas: { value: null }, tState: { value: tState }, uN: { value: N }, uGrid: { value: new THREE.Vector2(ATLAS.cols, ATLAS.rows) }, uS: { value: 0 }, uSplit: { value: 0 }, uWin: { value: WIN_POS }, uCur: { value: new THREE.Vector3(0, -9, 0) }, uGlow: { value: 1 }, uTop: { value: 0 } };
+  const SU = { ...F, tAtlas: { value: null }, tState: { value: tState }, uN: { value: N }, uCols: { value: ATLAS.cols }, uGrid: { value: new THREE.Vector2(ATLAS.size / ATLAS.tile, ATLAS.size / ATLAS.tile) }, uS: { value: 0 }, uSplit: { value: 0 }, uWin: { value: WIN_POS }, uCur: { value: new THREE.Vector3(0, -9, 0) }, uGlow: { value: 1 }, uTop: { value: 0 } };
   const shards = new THREE.Mesh(sg, new THREE.ShaderMaterial({ uniforms: SU, side: THREE.DoubleSide, vertexShader: `${GLSL}
     attribute vec2 aA,aB,cA,aH; attribute vec3 cB; attribute float aI; attribute vec4 aR; uniform sampler2D tMaps,tState; uniform float uN,uS,uSplit,uTime; uniform vec3 uWin;
     varying vec2 vA,vC,vH; varying float vT,vFlip,vFace; varying vec4 vSt; varying float vI; varying vec3 vR; varying vec2 vL;
@@ -104,8 +104,8 @@ export async function createGlass(stage, SONGS, ATLAS) {
       float turns=(1.+floor(aR.z*3.))*6.28318; float an=turns*(1.-pow(1.-t,1.7))+ (aR.x-.5)*.5*b; loc=rot(loc,ax,an); vec3 n=rot(vec3(0,0,1),ax,an);
       ctr.z+=st.y*.16; vec3 w=ctr+loc; vFace=n.z; vFlip=smoothstep(.10,.13,t+aR.z*.06); vT=t; vA=uvA; vH=aH; vSt=st; vI=aI; vR=aR.xyz; vL=aB; vC=(aB-cB.xy)/(2.06*cB.z);
       gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`, fragmentShader: `${GLSL} ${FACE_GLSL}
-    uniform sampler2D tAtlas; uniform vec2 uGrid; uniform vec3 uCur; uniform float uS,uSplit,uGlow,uTop; varying vec2 vA,vC,vH; varying float vT,vFlip,vFace; varying vec4 vSt; varying float vI; varying vec3 vR; varying vec2 vL;
-    vec3 cover(vec2 p){ vec2 q=clamp(vec2(.5+p.x,.5-p.y),.012,.988); vec2 cell=vec2(mod(vI,uGrid.x),floor(vI/uGrid.x)); return texture2D(tAtlas,(cell+q)/uGrid).rgb; }
+    uniform sampler2D tAtlas; uniform vec2 uGrid; uniform float uCols; uniform vec3 uCur; uniform float uS,uSplit,uGlow,uTop; varying vec2 vA,vC,vH; varying float vT,vFlip,vFace; varying vec4 vSt; varying float vI; varying vec3 vR; varying vec2 vL;
+    vec3 cover(vec2 p){ vec2 q=clamp(vec2(.5+p.x,.5-p.y),.012,.988); vec2 cell=vec2(mod(vI,uCols),floor(vI/uCols)); return texture2D(tAtlas,(cell+q)/uGrid).rgb; }
     void main(){
       vec3 c;
       float crack=smoothstep(.0028,.0004,vH.x)*uSplit;
@@ -126,8 +126,10 @@ export async function createGlass(stage, SONGS, ATLAS) {
   const NU = { tBg: { value: null }, tD: { value: null }, uLit: { value: 0 }, uCut: { value: 0 }, uDim: { value: 1 }, uTime: F.uTime, uPulse: F.uPulse };
   const api = { scene, camera, overlay, cells: wc, state, ready: false, hover: -1, F, SU, lightTarget: new THREE.Vector2(.42, .33) };
 
+  api.loadHi = () => tex(I + 'face-hi.webp', { renderer: r }).then((t) => { if (!t.image) return; F.tHi.value = t; F.uHiOn.value = 1; });
+
   api.loadNave = async () => {
-    const [tBg, tD, tFig, tAtlas] = await Promise.all([tex(I + `nave-bg${m}.webp`, { renderer: r }), tex(I + 'nave-depth.webp', { srgb: false, mip: false, renderer: r }), tex(I + `nave-fig${m}.webp`, { renderer: r }), tex(`assets/covers/atlas${m ? '-sm' : ''}.webp`, { renderer: r })]);
+    const [tBg, tD, tFig, tAtlas] = await Promise.all([tex(I + `nave-bg${m}.webp`, { renderer: r }), tex(I + 'nave-depth.webp', { srgb: false, mip: false, renderer: r }), tex(I + `nave-fig${m}.webp`, { renderer: r }), tex(`assets/covers/atlas${m ? '-sm' : ''}.webp?n=${SONGS.length}`, { renderer: r })]);
     NU.tBg.value = tBg; NU.tD.value = tD; SU.tAtlas.value = tAtlas;
     const bg = new THREE.Mesh(photoGrid(stage.coarse ? 200 : 320, stage.coarse ? 150 : 240), new THREE.ShaderMaterial({ uniforms: NU, transparent: true, vertexShader: `${GLSL} uniform sampler2D tD; varying vec2 vUv; varying float vZ; varying vec3 vW; void main(){ vUv=uv; float s=texture2D(tD,uv).r; float z=1./(s*s*${NAVE_A}+${NAVE_B}); vec3 p=unproj(uv,z,${PT},${PA}); vZ=z; vW=p; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
       fragmentShader: `${GLSL} uniform sampler2D tBg,tD; uniform float uLit,uCut,uDim,uTime,uPulse; varying vec2 vUv; varying float vZ; varying vec3 vW; 
@@ -137,21 +139,21 @@ export async function createGlass(stage, SONGS, ATLAS) {
         float w=smoothstep(.30,.0,vUv.y)*.5+.5; vec2 q=(vUv-vec2(.5,.2))*vec2(1.339,1.); float from=exp(-dot(q,q)*3.5); float beam=smoothstep(.15,.5,dot(c,vec3(.33))); float dust=.75+.5*fbm(vUv*vec2(5.,8.)+vec2(uTime*.05,-uTime*.03));
         float lit=mix(.07,1.,uLit)*mix(.55,1.25,from)*w; vec3 k=c*lit*(1.+.5*beam*dust)+c*c*uLit*.7*dust*beam; k=mix(k,k*vec3(.88,.97,1.12),.35); k*=1.+uPulse*.12; 
         vec2 ed=smoothstep(vec2(0.),vec2(.05,.03),vUv)*smoothstep(vec2(0.),vec2(.05,.04),1.-vUv); k*=mix(1.,ed.x*ed.y,uCut);
-        gl_FragColor=vec4(k*uDim*(1.-hole),1.); }` }));
-    bg.frustumCulled = false; bg.renderOrder = 1; nave.add(bg);
+        gl_FragColor=vec4(k*(1.-hole),uDim); }` }));
+    bg.frustumCulled = false; bg.renderOrder = 1; nave.add(bg); api.bg = bg;
     const fz = 4.35, fig = new THREE.Mesh(photoGrid(1, 1, [.425, .239955, .5875, .931920]), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...NU, t: { value: tFig } }, vertexShader: `${GLSL} varying vec2 vUv; void main(){ vUv=(uv-vec2(.425,.239955))/vec2(.1625,.691964); gl_Position=projectionMatrix*viewMatrix*vec4(unproj(uv,${fz},${PT},${PA}),1.); }`,
       fragmentShader: `uniform sampler2D t; uniform float uLit,uDim,uPulse; varying vec2 vUv; void main(){ vec4 c=texture2D(t,vUv); if(c.a<.01) discard; gl_FragColor=vec4(c.rgb*mix(.10,1.15,uLit)*(1.+uPulse*.15)*uDim,c.a); }` }));
     fig.frustumCulled = false; fig.renderOrder = 4; nave.add(fig); api.fig = fig;
     // stone wall around the window, seen from close
     const avg = []; for (let k = 0; k < 8; k++) { const c = new THREE.Color(0, 0, 0); let n = 0; SONGS.forEach((s, i) => { if (Math.abs(wc[i].c[1] / WIN.h * 7 - k) < .7) { c.add(new THREE.Color(s.c || '#8a7a5a')); n++; } }); avg.push(c.multiplyScalar(1 / Math.max(1, n))); }
-    const wall = new THREE.Mesh(new THREE.PlaneGeometry(14, 16), new THREE.ShaderMaterial({ transparent: true, uniforms: { uA: { value: 0 }, uCol: { value: avg }, uWin: SU.uWin, uGlow: SU.uGlow, uCur: SU.uCur, uTop: SU.uTop }, vertexShader: `uniform vec3 uWin; varying vec2 vP; void main(){ vec4 w=modelMatrix*vec4(position,1.); vP=w.xy-uWin.xy; gl_Position=projectionMatrix*viewMatrix*w; }`,
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(30, 24), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uA: { value: 0 }, uCol: { value: avg }, uWin: SU.uWin, uGlow: SU.uGlow, uCur: SU.uCur, uTop: SU.uTop }, vertexShader: `uniform vec3 uWin; varying vec2 vP; void main(){ vec4 w=modelMatrix*vec4(position,1.); vP=w.xy-uWin.xy; gl_Position=projectionMatrix*viewMatrix*w; }`,
       fragmentShader: `${GLSL} uniform float uA,uGlow,uTop; uniform vec3 uCol[8],uCur; varying vec2 vP;
       float sd(vec2 p){ float w=${WIN.w.toFixed(3)},h=${WIN.h.toFixed(3)},y0=h-w*.866025; float x=abs(p.x); float body=max(x-w*.5,-p.y); float arch=length(vec2(x+w*.5,p.y-y0))-w; return p.y>y0?arch:body; }
       void main(){ float d=sd(vP); if(d<-.004) discard; float y=clamp(vP.y/${WIN.h.toFixed(2)}*7.,0.,6.999); int i=int(y); vec3 col=mix(uCol[0],uCol[1],clamp(y,0.,1.)); for(int k=1;k<7;k++) col=mix(col,uCol[k+1],clamp(y-float(k),0.,1.)); col=mix(col,vec3(.6,.62,.66),.35);
         vec2 b=vP*vec2(1.15,2.3); b.x+=.5*mod(floor(b.y),2.); vec2 f=abs(fract(b)-.5); float joint=smoothstep(.49,.455,f.x)*smoothstep(.5,.45,f.y); float st=fbm(vP*9.)*.7+fbm(vP*31.)*.5; float tone=(.40+.6*st)*mix(.35,1.,joint)*(.8+.35*hash(floor(b)));
         float mold=smoothstep(.0,.015,d)*smoothstep(.20,.185,d); float bev=.5+.5*sin(d*95.); float li=exp(-d*1.5)*.50+exp(-d*7.)*.8; vec3 c=col*tone*li*uGlow; c=mix(c,col*(.10+.65*bev*st)*exp(-d*4.)*1.5*uGlow,mold); float px=exp(-dot(vP-uCur.xy,vP-uCur.xy)*1.6)*uCur.z; c+=vec3(.9,.72,.45)*tone*px*.16+vec3(.8,.9,1.)*tone*uTop*li*1.2;
         gl_FragColor=vec4(c,uA); }` }));
-    wall.position.set(WIN_POS.x, WIN_POS.y + 4, WIN_POS.z - .02); wall.renderOrder = 2; nave.add(wall); api.wall = wall;
+    wall.position.set(WIN_POS.x, WIN_POS.y + 4, WIN_POS.z - .02); wall.renderOrder = .5; nave.add(wall); api.wall = wall;
     // dust in the air
     const dn = stage.coarse ? 500 : 1300, dp = new Float32Array(dn * 3); for (let i = 0; i < dn; i++) dp.set([(rnd(i, 5) - .5) * 7, rnd(i, 6) * 7 - 1, -rnd(i, 7) * 26 - .5], i * 3);
     const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.BufferAttribute(dp, 3));
@@ -172,6 +174,10 @@ export async function createGlass(stage, SONGS, ATLAS) {
     sway.x = damp(sway.x, pointer.x, 3, dt); sway.y = damp(sway.y, pointer.y, 3, dt);
     const amp = lerp(lerp(.22, .030, inFace), .16, inWin), sn = tall ? Math.sin((S - 9.1) * 1.9) * .46 * inWin * (1 - smooth(T.W1 - 1.2, T.W1 - .6, S)) : 0;
     camera.position.set(p[0] + sway.x * amp + sn, p[1] - sway.y * amp * .6, p[2]);
+    if (api.focus >= 0) {
+      api.focusK = damp(api.focusK, api.pinned === api.focus ? 1 - smooth(.12, .9, Math.abs(S - api.focusS)) : 0, 4, dt);
+      camera.position.x = lerp(camera.position.x, WIN_POS.x + wc[api.focus].c[0], api.focusK); camera.position.y = lerp(camera.position.y, WIN_POS.y + wc[api.focus].c[1], api.focusK);
+    }
     const pitch = tall ? 0 : track([[4.3, 0], [5.9, .028], [7, .04], [7.9, .10], [8.8, 0]])(S);
     camera.rotation.set(pitch + sway.y * .012 * (1 - inFace), -sway.x * lerp(.03, .045, inFace) + track([[6.6, 0], [7.5, -.10], [8.4, 0]])(S), 0);
     camera.fov = stage.fov(asp, PHOTO.aspect, PHOTO.T, 1.02); camera.aspect = asp; camera.updateProjectionMatrix();
@@ -189,12 +195,16 @@ export async function createGlass(stage, SONGS, ATLAS) {
     const sh = S > 3.25 && api.ready; shards.visible = sh; face.visible = S < ST.break || !api.ready; faceBg.visible = face.visible;
     nave.visible = api.ready && S > ST.break;
     // logo on the first screen
-    const iw = tall ? .78 : Math.min(.60, .60 * (1.9 / Math.max(asp, 1.2))); const la = 2048 / 974; overlay.camera.left = -asp; overlay.camera.right = asp; overlay.camera.updateProjectionMatrix();
-    logo.visible = S < 1.25; logo.scale.set(2 * asp * iw, (2 * asp * iw) / la, 1); logo.position.y = (tall ? -.14 : -.50) + S * .28; logoU.uOut.value = smooth(.12, 1.05, S); logoU.uIn.value = intro;
+    let iw = tall ? .78 : Math.min(.60, .60 * (1.9 / Math.max(asp, 1.2))), cy = tall ? -.14 : -.50; const la = 2048 / 974; overlay.camera.left = -asp; overlay.camera.right = asp; overlay.camera.updateProjectionMatrix();
+    if (!tall && api.textTop) { // wide screens: the gold stays clear of the words at the bottom (the art is 77% of its picture)
+      const low = 1 - 2 * (api.textTop - 12 / stage.h), art = asp * iw * .77 / la; // overlay units: -1 is the bottom edge
+      if (cy - art < low) { cy = Math.min(-.24, low + art); if (cy - art < low) iw = Math.max(.34, (cy - low) * la / (asp * .77)); }
+    }
+    logo.visible = S < 1.25; logo.scale.set(2 * asp * iw, (2 * asp * iw) / la, 1); logo.position.y = cy + S * .28; logoU.uOut.value = smooth(.12, 1.05, S); logoU.uIn.value = clamp((intro - .35) / .65);
     logoU.uL.value.set(lerp(Math.sin(t * .42) * asp * .7, pointer.x * asp, active), lerp(-.3 + Math.sin(t * .6) * .5, -pointer.y, active), .42);
     if (api.ready) {
-      NU.uLit.value = track([[4.15, .02], [4.8, .22], [6.3, .75], [6.9, 1]])(S); NU.uCut.value = smooth(6.6, 7.2, S); NU.uDim.value = 1 - smooth(8.2, 9.0, S);
-      api.fig.visible = S < 8.2; api.wall.visible = S > 7.9; api.wall.material.uniforms.uA.value = smooth(8.1, 8.9, S); api.dust.material.uniforms.uPx.value = stage.h * stage.dpr * 1.6;
+      NU.uLit.value = track([[4.15, .02], [4.8, .22], [6.3, .75], [6.9, 1]])(S); NU.uCut.value = smooth(6.6, 7.2, S); NU.uDim.value = 1 - smooth(7.9, 8.55, S); api.bg.material.depthWrite = NU.uDim.value > .6;
+      api.fig.visible = S < 8.2; api.wall.visible = S > 7.5; api.wall.material.uniforms.uA.value = smooth(7.55, 8.0, S); api.dust.material.uniforms.uPx.value = stage.h * stage.dpr * 1.6;
       SU.uTop.value = smooth(T.W1 - 1.5, T.W1 - .1, S); SU.uGlow.value = lerp(1.25, 1, inWin) * (1 + level * .25);
       // light of the cursor on the glass
       const hw = half * (ht.z - WIN_POS.z); SU.uCur.value.set(ht.x + pointer.x * hw * asp - WIN_POS.x, ht.y - pointer.y * hw - WIN_POS.y, inWin * lerp(.45, 1, active));
@@ -210,6 +220,12 @@ export async function createGlass(stage, SONGS, ATLAS) {
   const tmp = new THREE.Vector3();
   api.screenOf = (i) => { tmp.set(WIN_POS.x + wc[i].c[0], WIN_POS.y + wc[i].c[1], WIN_POS.z).project(camera); return [(tmp.x + 1) / 2 * stage.w, (1 - tmp.y) / 2 * stage.h]; };
   api.sun = () => { tmp.set(WIN_POS.x, WIN_POS.y + 5, WIN_POS.z).project(camera); return [(tmp.x + 1) / 2, (tmp.y + 1) / 2]; };
+  // a link to one song: scroll near its height; the camera then glides to the pane while its card stays open
+  api.focusOn = (i) => {
+    const y = WIN_POS.y + wc[i].c[1]; let best = 11, gap = 1e9;
+    if (api.track) for (let s = 9.8; s <= 12.2; s += .02) { const d = Math.abs(api.track(s)[1] - y); if (d < gap) { gap = d; best = s; } } // above 12.2 the light washes the panes out
+    api.focus = i; api.focusK = 0; return (api.focusS = best);
+  };
   api.songAt = () => { let b = 0, bd = 1e9; wc.forEach((c, i) => { const q = Math.abs(c.c[1] - (camera.position.y - WIN_POS.y)); if (q < bd) { bd = q; b = i; } }); return b; };
   return api;
 }

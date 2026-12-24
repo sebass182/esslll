@@ -1,15 +1,23 @@
 // Sound is off until the visitor asks for it. Each part of the page has its own excerpt; a pane plays its song.
 import { clamp, lerp } from './gl/util.js';
+import { SONGS } from './songs.js';
+import { pickSingle } from './data.js';
 
 export function createAudio() {
   let ctx, master, lp, bus, hookBus, an, buf, beds = {}, cur = null, curName = null, curVol = 1, hook = null, hookId = null, muffle = 1;
   let packs = null; // where each excerpt sits in its album file
-  const where = (id) => (packs ||= fetch('assets/hooks/pack/index.json').then((r) => r.json()).catch(() => ({})).then((j) => j)).then((j) => j[id]);
+  // [file, start]: in the album file, or else Apple's preview (songs added by the release check)
+  const where = (id) => (packs ||= fetch('assets/hooks/pack/index.json').then((r) => r.json()).catch(() => ({}))).then((j) => {
+    if (j[id]) return ['assets/hooks/pack/' + j[id][0], j[id][1]];
+    const s = SONGS.find((x) => x.id === id); return s && s.pv ? [s.pv, 0] : null;
+  });
   const cache = new Map(), api = { on: false, level: 0, playing: null, onEnd: null };
 
   const info = fetch('assets/audio/beds.json').then((r) => r.json()).then((j) => {
     const list = Array.isArray(j) ? j : Object.entries(j.beds || j).map(([k, v]) => ({ name: k, ...v }));
-    for (const b of list) { const f = (b.file || b.name + '.mp3').split('/').pop(); beds[f.replace('.mp3', '')] = { ...b, file: f }; }
+    for (const b of list) { const f = (b.file || b.name + '.mp3').split('/').pop(); beds[f.replace('.mp3', '')] = { ...b, file: f, url: 'assets/audio/' + f }; }
+    const one = pickSingle(SONGS); // the cliff plays the newest single, even one the loops were not cut from
+    if (one.pv && beds.quiet && beds.quiet.song !== one.id) beds.quiet = { url: one.pv, gain: .9 };
   }).catch(() => {});
   const load = (url) => {
     if (!cache.has(url)) cache.set(url, fetch(url).then((r) => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then((b) => ctx.decodeAudioData(b)).catch(() => { cache.delete(url); return null; }));
@@ -38,9 +46,9 @@ export function createAudio() {
     curVol = vol;
     if (name === curName) { if (cur && cur.name === name && cur.vol !== vol) { cur.vol = vol; ramp(cur.g.gain, vol * cur.k, .8); } return; }
     curName = name; if (!api.on) return;
-    await info; const b = beds[name], a = b && await load('assets/audio/' + b.file);
+    await info; const b = beds[name], a = b && await load(b.url);
     if (!a || curName !== name || !api.on || (cur && cur.name === name)) return;
-    if (name === 'fracture' && beds.shatter) load('assets/audio/' + beds.shatter.file); // ready for the hit
+    if (name === 'fracture' && beds.shatter) load(beds.shatter.url); // ready for the hit
     const hard = name === 'shatter', s = ctx.createBufferSource(), g = ctx.createGain(), now = ctx.currentTime;
     s.buffer = a; s.loop = true; s.loopStart = b.loopStart || 0; s.loopEnd = b.loopEnd || a.duration; g.gain.value = 0; s.connect(g); g.connect(bus); s.start(0, b.loopStart || 0);
     const old = cur, k = b.gain > 0 && b.gain < 3 ? b.gain : 1; cur = { s, g, name, k, vol: curVol };
@@ -53,7 +61,7 @@ export function createAudio() {
 
   api.hook = async (id) => { // excerpt of one song
     if (!api.on || id === hookId) return;
-    hookId = id; const at = await where(id), a = at && await load('assets/hooks/pack/' + at[0]);
+    hookId = id; const at = await where(id), a = at && await load(at[0]);
     if (!a || hookId !== id || !api.on) return;
     const old = hook, s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = a; g.gain.value = 0; s.connect(g); g.connect(hookBus); s.start(0, at[1], 12); ramp(g.gain, 1, .03);
     hook = { s, g, id }; api.playing = id;

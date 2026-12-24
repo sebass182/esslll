@@ -18,8 +18,11 @@ export async function createCliff(stage, tBg, title) {
   bg.frustumCulled = false; bg.renderOrder = 0; scene.add(bg);
 
   const mkTitle = (lines) => { const t = wordTexture(lines, 'Pirata One', '#f6f4f0', 380); const me = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: t }, uA: { value: 0 }, uTime: U.uTime, uBolt: U.uBolt }, vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-    fragmentShader: `${GLSL} uniform sampler2D t; uniform float uA,uTime,uBolt; varying vec2 vUv; void main(){ float a=texture2D(t,vUv).a; float n=fbm(vUv*vec2(7.,3.)+vec2(uTime*.03,0.)); float r=smoothstep(n*.9-.02,n*.9+.16,uA*1.15); vec3 c=mix(vec3(.88,.86,.81),vec3(.62,.67,.72),smoothstep(.75,.0,vUv.y)*.5); gl_FragColor=vec4(c*(.92+uBolt),a*r); }` })); me.userData.asp = t.aspect; me.renderOrder = 1; scene.add(me); return me; };
-  const tWide = mkTitle([title]), tTall = mkTitle(title.split(' '));
+    fragmentShader: `${GLSL} uniform sampler2D t; uniform float uA,uTime,uBolt; varying vec2 vUv; void main(){ float a=texture2D(t,vUv).a; float n=fbm(vUv*vec2(7.,3.)+vec2(uTime*.03,0.)); float r=smoothstep(n*.9-.02,n*.9+.16,uA*1.15); vec3 c=mix(vec3(.88,.86,.81),vec3(.62,.67,.72),smoothstep(.75,.0,vUv.y)*.5); gl_FragColor=vec4(c*(.92+uBolt),a*r); }` })); me.userData.asp = t.aspect; me.userData.pad = 114 / t.image.width; me.renderOrder = 1; scene.add(me); return me; };
+  // a long title is cut into two lines of about the same length
+  const halves = (s) => { const w = s.split(' '); if (w.length < 2) return [s]; let best = null; for (let i = 1; i < w.length; i++) { const l = [w.slice(0, i).join(' '), w.slice(i).join(' ')], m = Math.max(l[0].length, l[1].length); if (!best || m < best.m) best = { m, l }; } return best.l; };
+  // tall screens: the title above the head. wide screens: half of it on each side of the head (one word: on its left)
+  const parts = halves(title), tTall = mkTitle(parts), tWide = parts.map((w) => mkTitle([w]));
 
   const FU = { ...U, t: { value: tFig }, uAsh: { value: 0 } };
   const relT = `float relT(vec2 q){ return clamp((1.-q.x)*.50+q.y*.16+(fbm(q*vec2(5.,9.))-.35)*.55,0.,1.); }`;
@@ -48,18 +51,38 @@ export async function createCliff(stage, tBg, title) {
 
   const api = { scene, camera, hor: .5 }, sw = new THREE.Vector2(); let bolt = 0, next = 3;
   const eye = (u, v, k) => { const p = unproject(u, v, FZ); return [p.x, p.y, -FZ * (1 - 1 / k)]; };
-  const far = new THREE.Vector3(), keys = {};
+  const far = new THREE.Vector3(), head = new THREE.Vector3(), keys = {};
 
   api.pitch = (S, T) => (stage.w / stage.h < .8 ? 0 : track([[T.S1 - .3, .030], [T.S1 + .8, .012], [T.Q1, .0]])(S));
   api.update = ({ S, t, dt, pointer, level, T, live }) => {
     const asp = stage.w / stage.h, tall = asp < .8, key = `${tall}`; U.uTime.value = t; U.uPulse.value = level;
-    const C = keys[key] || (keys[key] = track(tall ? [[T.S1 - .3, [.18, -.55, .0]], [T.S1 + .8, eye(.56, .50, 1.03)], [T.S1 + 2, eye(.56, .50, 1.10)], [T.Q1 - 1.2, eye(.55, .50, 1.14)], [T.Q1 + .8, eye(.50, .50, 1.03)]]
+    const C = keys[key] || (keys[key] = track(tall ? [[T.S1 - .3, [.18, -.55, .0]], [T.S1 + .8, eye(.56, .43, 1.03)], [T.S1 + 2, eye(.56, .42, 1.10)], [T.Q1 - 1.2, eye(.55, .42, 1.14)], [T.Q1 + .8, eye(.50, .50, 1.03)]]
       : [[T.S1 - .3, [0, -.50, 0]], [T.S1 + .8, eye(.5, .47, 1.03)], [T.S1 + 2, eye(.51, .46, 1.12)], [T.Q1 - 1.2, eye(.505, .465, 1.20)], [T.Q1 + .8, eye(.5, .47, 1.02)]])); const p = C(S);
     sw.x = damp(sw.x, pointer.x, 2.5, dt); sw.y = damp(sw.y, pointer.y, 2.5, dt); camera.position.set(p[0] + sw.x * .10, p[1] - sw.y * .05, p[2]); camera.rotation.set(api.pitch(S, T), -sw.x * .018, Math.sin(t * .3) * .002); camera.aspect = asp; camera.fov = stage.fov(asp, PHOTO.aspect, PHOTO.T, 1.04); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
     far.copy(unproject(.5, .5 + .036 * 1.06, 600)).project(camera); api.hor = (far.y + 1) / 2;
     if (live && t > next) { bolt = 1; next = t + 6 + Math.random() * 9; } bolt *= Math.exp(-dt * 5); const a = smooth(T.Q1 - 1.75, T.Q1 - .05, S); U.uBolt.value = Math.max(0, bolt * (.55 + .45 * Math.sin(t * 55))) * (1 - a) * .7; U.uLit.value = track([[T.S1 - .3, .45], [T.S1 + .9, .92], [T.Q1 - 1.6, .86], [T.Q1, .60]])(S); U.uCalm.value = a;
     FU.uAsh.value = a; ash.visible = a > .001; fig.visible = a < .999; ash.material.uniforms.uPx.value = stage.h * stage.dpr * 1.6;
-    const on = smooth(T.S1 + .35, T.S1 + 1.05, S) * (1 - smooth(T.S1 + 2.2, T.S1 + 2.9, S)); for (const [me, use, uu, vv, wd] of [[tWide, !tall, .5, .335, .90], [tTall, tall, .56, .30, .92]]) { me.visible = use && on > .002; me.material.uniforms.uA.value = on; const z = 13, ww = 2 * Math.tan((camera.fov * Math.PI) / 360) * asp * (z + p[2]) * wd, po = unproject(uu, vv, z); me.scale.set(ww, ww / me.userData.asp, 1); me.position.set(tall ? camera.position.x * .9 : po.x, po.y, -z); }
+    const on = smooth(T.S1 + .35, T.S1 + 1.05, S); // it stays to the last screen: the page stops on this picture
+    tTall.visible = tall && on > .002; for (const me of tWide) me.visible = !tall && on > .002;
+    if (on <= .002) return;
+    for (const me of [tTall, ...tWide]) me.material.uniforms.uA.value = on;
+    const z = 13, half = Math.tan((camera.fov * Math.PI) / 360) * (z + p[2]);
+    // where a point of the photo is on the screen, as fractions (0 0 = top left)
+    const seen = (u, v) => { head.copy(unproject(u, v, FZ)).project(camera); return [(head.x + 1) / 2, (1 - head.y) / 2]; };
+    // put a title with its middle on a point of the screen, h = its height as a fraction of the screen
+    const place = (me, x, y, h) => {
+      head.set(x * 2 - 1, 1 - y * 2, .5).unproject(camera).sub(camera.position); head.multiplyScalar((-z - camera.position.z) / head.z).add(camera.position);
+      me.position.copy(head); me.scale.set(2 * half * h * me.userData.asp, 2 * half * h, 1);
+    };
+    const menu = 64 / stage.h;
+    if (tall) { // between the menu and the top of the head
+      const h = Math.max(.1, Math.min(.86 * asp / tTall.userData.asp, seen(.49, .215)[1] + .02 - menu));
+      place(tTall, .5, menu + h / 2, h); return;
+    }
+    const [left, y] = seen(.458, .265), right = seen(.522, .29)[0], room = [left - .036, .964 - right]; // beside the head: left, then right
+    const wide = (me) => me.userData.asp * (1 - me.userData.pad) / asp; // width of the letters for a height of 1
+    const h = Math.min(.26, Math.max(.13, 2 * (y - menu)), ...tWide.map((me, k) => room[k] / wide(me))), row = Math.max(y, menu + h / 2); // short screens: just under the menu
+    place(tWide[0], left - .012 - h * wide(tWide[0]) / 2, row, h); if (tWide[1]) place(tWide[1], right + .012 + h * wide(tWide[1]) / 2, row, h); // one word: on the left only
   };
   return api;
 }

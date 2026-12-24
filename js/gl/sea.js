@@ -11,7 +11,7 @@ export function wordTexture(lines, font = 'Pirata One', color = '#f6f4f0', size 
 
 export async function createSea(stage, SONGS, VIDEOS, skyTex) {
   const N = SONGS.length, scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, .1, 160);
-  const env = await (async () => { const im = new Image(); im.src = 'assets/data/env.png'; await im.decode(); const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); const px = g.getImageData(0, 0, im.width, im.height).data, o = new Uint8Array(px.length / 4); for (let i = 0; i < o.length; i++) o[i] = px[i * 4]; return o; })(); // one row of 256 loudness values per song
+  const env = await (async () => { const im = new Image(); im.src = 'assets/data/env.png?n=' + SONGS.length; await im.decode(); const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); const px = g.getImageData(0, 0, im.width, im.height).data, o = new Uint8Array(px.length / 4); for (let i = 0; i < o.length; i++) o[i] = px[i * 4]; return o; })(); // one row of 256 loudness values per song
   const data = new Uint8Array(N * 256); data.set(env.subarray(0, N * 256));
   const tEnv = new THREE.DataTexture(data, 256, N, THREE.RedFormat, THREE.UnsignedByteType); tEnv.minFilter = tEnv.magFilter = THREE.LinearFilter; tEnv.unpackAlignment = 1; tEnv.needsUpdate = true;
   const M = VIDEOS.length, mp = VIDEOS.map((_, k) => new THREE.Vector4()), mc = VIDEOS.map((v) => new THREE.Color(v.accent || '#b89b6a'));
@@ -57,7 +57,7 @@ export async function createSea(stage, SONGS, VIDEOS, skyTex) {
   const load = (s) => { if (s.asked) return; s.asked = true; tex(s.v.poster).then((p) => { s.u.tP.value = p; s.u.t.value = p; s.mesh.visible = true; s.ok = true; }); };
   api.update = ({ S, t, dt, pointer, level, T, live, horEnd }) => {
     const asp = stage.w / stage.h, tall = asp < .8; U.uTime.value = t; U.uLevel.value = damp(U.uLevel.value, level, 12, dt); U.uPx.value = stage.dpr;
-    const p = clamp((S - T.S0) / (T.S1 - T.S0)), go = track([[0, 0], [.06, .012], [.9, .93, 'lin'], [1, 1]])(p); const z = lerp(5, -(N - 4) * GAP, go); U.uIn.value = smooth(T.W1 + .25, T.W1 + 1.3, S); U.uFlat.value = smooth(T.S1 - 1.0, T.S1 + .1, S);
+    const p = clamp((S - T.S0) / (T.S1 - T.S0)), go = track([[0, 0], [.06, .012], [.9, .93, 'lin'], [1, 1]])(p); const z = lerp(5, -(N - 4) * GAP, go); U.uIn.value = smooth(T.W1 + .2, T.W1 + 1.0, S); U.uFlat.value = smooth(T.S1 - 1.0, T.S1 + .1, S);
     sw.x = damp(sw.x, pointer.x, 2.5, dt); sw.y = damp(sw.y, pointer.y, 2.5, dt);
     const roll = Math.sin(go * 26) * .035 * (1 - U.uFlat.value); camera.position.set(sw.x * .9 + Math.sin(go * 26) * .7 * (1 - U.uFlat.value), track([[0, 1.25], [.12, 1.75], [.9, 1.75], [1, 1.25]])(p) - sw.y * .3, z); U.uCam.value.copy(camera.position);
     camera.aspect = asp; camera.fov = tall ? 52 : lerp(40, stage.fov(asp, PHOTO.aspect, PHOTO.T, 1.0), smooth(.9, 1, p)); const half = Math.tan((camera.fov * Math.PI) / 360);
