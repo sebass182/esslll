@@ -1,0 +1,41 @@
+name: New releases
+
+on:
+  schedule:
+    - cron: '23 */4 * * *' # every 4 hours
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: releases
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+        working-directory: .github/scripts
+      - run: command -v ffmpeg || { sudo apt-get update && sudo apt-get install -y ffmpeg; }
+      - id: check
+        run: node .github/scripts/releases.mjs
+      - name: Put the changes online
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MESSAGE: ${{ steps.check.outputs.message }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # GitHub pauses a schedule after 60 days without a change
+          if [ $(( $(date +%s) - $(git log -1 --format=%ct) )) -gt 4320000 ]; then date -u +%F > .github/heartbeat; git add .github/heartbeat; fi
+          git add -A js assets index.html 404.html song songs sitemap.xml
+          git diff --cached --quiet && exit 0
+          git commit -m "${MESSAGE:-Keep the release check running}"
+          git push
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
